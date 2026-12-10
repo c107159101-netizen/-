@@ -349,7 +349,7 @@
       const hh = String(now.getHours()).padStart(2, '0');
       const mm = String(now.getMinutes()).padStart(2, '0');
       const ss = String(now.getSeconds()).padStart(2, '0');
-      return `${datePart}${hh}:${mm}:${ss}`;
+      return `${datePart} ${hh}:${mm}:${ss}`;
     }
 
     // 初始化
@@ -601,7 +601,8 @@
             <td class="py-3.5 px-3 font-mono font-bold text-slate-800 whitespace-nowrap">${item.trackingNo}</td>
             <td class="py-3.5 px-3 font-medium text-slate-700">${escapeHtml(item.sender)}</td>
             <td class="py-3.5 px-3">
-              <div class="font-bold text-indigo-700 text-xs sm:text-sm">${recipientMain}</div>${recipientSub ? `<div class="text-[11px] text-slate-400 mt-0.5">${recipientSub}</div>` : ''}
+              <div class="font-bold text-indigo-700 text-xs sm:text-sm">${recipientMain}</div>
+              ${recipientSub ? `<div class="text-[11px] text-slate-400 mt-0.5">${recipientSub}</div>` : ''}
             </td>
             <td class="py-3.5 px-3 whitespace-nowrap">${sigThumbHtml}</td>
             <td class="py-3.5 pl-3 pr-6 text-right whitespace-nowrap">
@@ -744,3 +745,218 @@
       </tr>
     </thead>
     <tbody>
+      ${rowsHtml}
+    </tbody>
+  </table>
+</body>
+</html>`;
+
+      const blob = new Blob(['\uFEFF' + reportHtml], { type: 'text/html;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `博幼掛號信簽收紀錄(含簽名檔)_${getTodayStr()}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // 勾選控制
+    function toggleSelectOne(id, checked) {
+      if (checked) selectedIds.add(id);
+      else selectedIds.delete(id);
+      updateBatchButton();
+    }
+
+    function toggleSelectAll(checked) {
+      const pendingItems = getFilteredRecords('pending');
+      if (checked) {
+        pendingItems.forEach(item => selectedIds.add(item.id));
+      } else {
+        selectedIds.clear();
+      }
+      updateBatchButton();
+      renderTable();
+    }
+
+    function updateBatchButton() {
+      const btn = document.getElementById('batchSignBtn');
+      const text = document.getElementById('batchSignBtnText');
+      const count = selectedIds.size;
+      text.textContent = `勾選批次簽收 (${count})`;
+
+      if (count > 0) {
+        btn.disabled = false;
+        btn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition bg-amber-500 hover:bg-amber-600 text-white shadow-xs cursor-pointer';
+      } else {
+        btn.disabled = true;
+        btn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition bg-slate-200 text-slate-400 cursor-not-allowed';
+      }
+    }
+
+    // 刪除紀錄
+    async function deleteRecord(id) {
+      if (!confirm('確定要刪除這筆掛號信紀錄嗎？')) return;
+      records = records.filter(r => r.id !== id);
+      selectedIds.delete(id);
+      localStorage.setItem('boyo_mail_records', JSON.stringify(records));
+      renderAll();
+      await pushToCloud({ action: 'delete', id });
+    }
+
+    // ================= 電子簽名板邏輯 =================
+    let canvas, ctx, isDrawing = false, hasDrawn = false;
+
+    function initSignaturePad() {
+      canvas = document.getElementById('signaturePad');
+      ctx = canvas.getContext('2d');
+
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (clientX - rect.left) * (canvas.width / rect.width),
+          y: (clientY - rect.top) * (canvas.height / rect.height)
+        };
+      };
+
+      const startDraw = (e) => {
+        isDrawing = true;
+        hasDrawn = true;
+        const pos = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+      };
+
+      const draw = (e) => {
+        if (!isDrawing) return;
+        e.preventDefault();
+        const pos = getPos(e);
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+      };
+
+      const endDraw = () => { isDrawing = false; };
+
+      canvas.addEventListener('mousedown', startDraw);
+      canvas.addEventListener('mousemove', draw);
+      window.addEventListener('mouseup', endDraw);
+
+      canvas.addEventListener('touchstart', startDraw, { passive: false });
+      canvas.addEventListener('touchmove', draw, { passive: false });
+      canvas.addEventListener('touchend', endDraw);
+    }
+
+    function openSignModal(ids) {
+      if (!ids || ids.length === 0) return;
+      signingIds = ids;
+      const items = records.filter(r => ids.includes(r.id));
+      const summaryEl = document.getElementById('signSummary');
+      summaryEl.innerHTML = `
+        <p class="font-bold">本次簽收共 ${items.length} 件掛號信：</p>
+        <p class="font-mono text-[11px] break-all">${items.map(i => `${i.trackingNo}（${i.recipient}）`).join('、')}</p>
+      `;
+
+      const modal = document.getElementById('signModal');
+      modal.classList.replace('hidden', 'flex');
+
+      canvas.width = canvas.offsetWidth * 2;
+      canvas.height = canvas.offsetHeight * 2;
+      clearSignature();
+    }
+
+    function closeSignModal() {
+      document.getElementById('signModal').classList.replace('flex', 'hidden');
+    }
+
+    function clearSignature() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      hasDrawn = false;
+    }
+
+    async function submitSignature() {
+      if (!hasDrawn) {
+        alert('請先在簽名框內簽名再送出！');
+        return;
+      }
+      const signatureData = canvas.toDataURL('image/png');
+      const signedAt = getNowDateTimeStr();
+
+      records = records.map(item => {
+        if (signingIds.includes(item.id)) {
+          return { ...item, status: 'signed', signedAt, signature: signatureData };
+        }
+        return item;
+      });
+
+      signingIds.forEach(id => selectedIds.delete(id));
+      localStorage.setItem('boyo_mail_records', JSON.stringify(records));
+      closeSignModal();
+      renderAll();
+
+      await pushToCloud({
+        action: 'sign',
+        ids: signingIds,
+        signedAt,
+        signature: signatureData
+      });
+    }
+
+    function viewSignature(id) {
+      const item = records.find(r => r.id === id);
+      if (!item) return;
+      document.getElementById('viewSigInfo').innerHTML = `
+        <p><strong>掛號號碼：</strong><span class="font-mono">${item.trackingNo}</span></p>
+        <p><strong>寄件單位：</strong>${escapeHtml(item.sender)}</p>
+        <p><strong>收件人 / 部門：</strong>${escapeHtml(item.recipient)}</p>
+        <p><strong>收件日期：</strong>${item.receiveDate}</p>
+        <p><strong>簽收時間：</strong>${item.signedAt}</p>
+      `;
+      document.getElementById('viewSigImg').src = item.signature || '';
+      document.getElementById('viewSigModal').classList.replace('hidden', 'flex');
+    }
+
+    // ================= 條碼掃描邏輯 =================
+    function openScannerModal() {
+      document.getElementById('scannerModal').classList.replace('hidden', 'flex');
+      html5QrCode = new Html5Qrcode("reader");
+      html5QrCode.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 120 } },
+        (decodedText) => {
+          const digitsOnly = decodedText.replace(/[^0-9]/g, '');
+          if (digitsOnly) {
+            document.getElementById('trackingNo').value = digitsOnly;
+            closeScannerModal();
+          }
+        },
+        () => {}
+      ).catch(err => {
+        alert('無法啟動相機，請確認瀏覽器已允許相機權限，或直接手動輸入號碼。');
+        closeScannerModal();
+      });
+    }
+
+    function closeScannerModal() {
+      document.getElementById('scannerModal').classList.replace('flex', 'hidden');
+      if (html5QrCode) {
+        html5QrCode.stop().then(() => html5QrCode.clear()).catch(() => {});
+        html5QrCode = null;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
