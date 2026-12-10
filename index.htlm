@@ -38,6 +38,19 @@
         <h1 class="text-lg sm:text-xl font-bold tracking-wide">博幼掛號信簽收系統</h1>
       </div>
 
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- 雲端同步狀態與手動刷新按鈕 -->
+        <button onclick="syncFromCloud(true)" id="syncBtn" title="立即與 Google Sheet 同步"
+          class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs sm:text-sm transition">
+          <i data-lucide="refresh-cw" id="syncIcon" class="w-3.5 h-3.5"></i>
+          <span id="syncStatusText">Google Sheet 已連線</span>
+        </button>
+
+        <div class="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 text-sm font-medium">
+          <i data-lucide="calendar" class="w-4 h-4"></i>
+          <span id="headerTodayDate">2026-12-10</span>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -287,34 +300,6 @@
     </div>
   </div>
 
-  <!-- Google Sheet 同步設定 Modal -->
-  <div id="settingsModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
-          <i data-lucide="sheet" class="w-5 h-5 text-emerald-600"></i> Google Sheet 雲端同步設定
-        </h3>
-        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <div class="space-y-2">
-        <label class="block text-xs font-bold text-slate-700">Google Apps Script 網頁應用程式網址 (Web App URL)</label>
-        <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/AKfycbz7XR2puAYQWw3rsLuLIE2ClTI30vPK4Tp0hEBh1oJHc2hl0StePSMIwHuJw0-819Lb7w/exec"
-          class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
-        <p class="text-xs text-slate-500 leading-relaxed">
-          綁定後，所有新增登錄、電子簽名與刪除操作皆會即時寫入 Google 試算表，並支援多台裝置自動同步。
-        </p>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closeSettingsModal()"
-          class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-medium">取消</button>
-        <button type="button" onclick="saveGasUrl()"
-          class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">儲存並同步</button>
-      </div>
-    </div>
-  </div>
-
   <!-- 檢視簽名預覽 Modal -->
   <div id="viewSigModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
@@ -332,10 +317,8 @@
   </div>
 
   <script>
-    // 若想讓所有同仁開啟網頁免貼網址，可直接將部署好的 GAS 網址貼在下方引號內：
-    const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbz7XR2puAYQWw3rsLuLIE2ClTI30vPK4Tp0hEBh1oJHc2hl0StePSMIwHuJw0-819Lb7w/exec";
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbz7XR2puAYQWw3rsLuLIE2ClTI30vPK4Tp0hEBh1oJHc2hl0StePSMIwHuJw0-819Lb7w/exec";
 
-    let gasUrl = localStorage.getItem('boyo_mail_gas_url') || DEFAULT_GAS_URL;
     let records = JSON.parse(localStorage.getItem('boyo_mail_records') || '[]');
     let currentTab = 'pending';
     let selectedIds = new Set();
@@ -358,45 +341,28 @@
       document.getElementById('receiveDate').value = today;
       lucide.createIcons();
       initSignaturePad();
-      updateSyncBadge();
       renderAll();
 
-      if (gasUrl) {
-        syncFromCloud(false);
-      }
+      syncFromCloud(false);
       // 每 30 秒背景自動同步一次
       setInterval(() => {
-        if (gasUrl) syncFromCloud(false);
+        syncFromCloud(false);
       }, 30000);
     });
 
-    function updateSyncBadge() {
-      const textEl = document.getElementById('syncStatusText');
-      if (gasUrl) {
-        textEl.textContent = 'Google Sheet 已連線';
-      } else {
-        textEl.textContent = '未綁定試算表 (本機模式)';
-      }
-    }
-
     // 從 Google Sheet 同步資料
     async function syncFromCloud(showAlert = false) {
-      if (!gasUrl) {
-        if (showAlert) openSettingsModal();
-        return;
-      }
       const icon = document.getElementById('syncIcon');
       const textEl = document.getElementById('syncStatusText');
       icon.classList.add('animate-spin');
       textEl.textContent = '同步中...';
 
       try {
-        const res = await fetch(gasUrl);
+        const res = await fetch(GAS_URL);
         const json = await res.json();
         if (json.status === 'success' && Array.isArray(json.data)) {
           records = json.data;
           localStorage.setItem('boyo_mail_records', JSON.stringify(records));
-          // 清理已不存在或已簽收的勾選狀態
           const pendingSet = new Set(records.filter(r => r.status === 'pending').map(r => r.id));
           selectedIds = new Set([...selectedIds].filter(id => pendingSet.has(id)));
           renderAll();
@@ -406,8 +372,8 @@
         }
       } catch (err) {
         console.error(err);
-        textEl.textContent = '同步失敗，請檢查網址';
-        if (showAlert) alert('無法連線至 Google Sheet，請確認 Apps Script 部署權限已設為「所有人」。');
+        textEl.textContent = '同步異常，點擊重試';
+        if (showAlert) alert('無法連線至 Google Sheet，請確認網路狀態或 Apps Script 部署權限已設為「所有人」。');
       } finally {
         icon.classList.remove('animate-spin');
       }
@@ -415,11 +381,10 @@
 
     // 推送異動至 Google Sheet
     async function pushToCloud(payload) {
-      if (!gasUrl) return;
       const textEl = document.getElementById('syncStatusText');
       textEl.textContent = '寫入雲端中...';
       try {
-        await fetch(gasUrl, {
+        await fetch(GAS_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
@@ -457,7 +422,7 @@
       localStorage.setItem('boyo_mail_records', JSON.stringify(records));
       renderAll();
 
-      // 清空部分欄位方便連續登錄
+      // 清空欄位方便連續登錄
       document.getElementById('trackingNo').value = '';
       document.getElementById('sender').value = '';
       document.getElementById('recipient').value = '';
@@ -687,7 +652,6 @@
       const modal = document.getElementById('signModal');
       modal.classList.replace('hidden', 'flex');
 
-      // 調整解析度並清空畫布
       canvas.width = canvas.offsetWidth * 2;
       canvas.height = canvas.offsetHeight * 2;
       clearSignature();
@@ -770,24 +734,6 @@
         html5QrCode.stop().then(() => html5QrCode.clear()).catch(() => {});
         html5QrCode = null;
       }
-    }
-
-    // ================= 設定 Modal 邏輯 =================
-    function openSettingsModal() {
-      document.getElementById('gasUrlInput').value = gasUrl;
-      document.getElementById('settingsModal').classList.replace('hidden', 'flex');
-    }
-
-    function closeSettingsModal() {
-      document.getElementById('settingsModal').classList.replace('flex', 'hidden');
-    }
-
-    function saveGasUrl() {
-      gasUrl = document.getElementById('gasUrlInput').value.trim();
-      localStorage.setItem('boyo_mail_gas_url', gasUrl);
-      closeSettingsModal();
-      updateSyncBadge();
-      if (gasUrl) syncFromCloud(true);
     }
 
     function escapeHtml(str) {
