@@ -60,3 +60,687 @@
     <!-- 數據統計卡片列 -->
     <section class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
       <!-- 待簽收信件 -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 card-shadow flex items-center gap-4">
+        <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
+          <i data-lucide="hourglass" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <p class="text-xs font-medium text-slate-500">待簽收信件</p>
+          <p id="statPending" class="text-2xl font-bold text-amber-500 mt-0.5">0</p>
+        </div>
+      </div>
+
+      <!-- 今日已簽收 -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 card-shadow flex items-center gap-4">
+        <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-500 flex items-center justify-center shrink-0">
+          <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <p class="text-xs font-medium text-slate-500">今日已簽收</p>
+          <p id="statSignedToday" class="text-2xl font-bold text-emerald-600 mt-0.5">0</p>
+        </div>
+      </div>
+
+      <!-- 總登記件數 -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 card-shadow flex items-center gap-4">
+        <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+          <i data-lucide="layers" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <p class="text-xs font-medium text-slate-500">總登記件數</p>
+          <p id="statTotal" class="text-2xl font-bold text-slate-800 mt-0.5">0</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 下方左右兩欄主作業區 -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- 左側：掛號信件登錄表單 (4 cols) -->
+      <div class="lg:col-span-4 bg-white rounded-2xl p-6 border border-slate-200/80 card-shadow">
+        <div class="flex items-center gap-2 pb-4 mb-5 border-b border-slate-100">
+          <i data-lucide="file-plus-2" class="w-5 h-5 text-indigo-600"></i>
+          <h2 class="text-base font-bold text-slate-800">掛號信件登錄</h2>
+        </div>
+
+        <form id="registerForm" onsubmit="handleRegister(event)" class="space-y-4">
+          <!-- 收件日期 -->
+          <div>
+            <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5">
+              <i data-lucide="calendar" class="w-3.5 h-3.5 text-indigo-600"></i>
+              收件日期 <span class="text-rose-500">*</span>
+            </label>
+            <input type="date" id="receiveDate" required
+              class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 bg-white" />
+          </div>
+
+          <!-- 掛號信件碼 -->
+          <div>
+            <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5">
+              <i data-lucide="barcode" class="w-3.5 h-3.5 text-indigo-600"></i>
+              掛號信件碼 <span class="text-rose-500">*</span>
+            </label>
+            <div class="flex gap-2">
+              <input type="text" id="trackingNo" required inputmode="numeric"
+                placeholder="例如：90123450001210"
+                oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                class="flex-1 min-w-0 px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+              <button type="button" onclick="openScannerModal()"
+                class="px-3 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center gap-1 shrink-0 transition">
+                <i data-lucide="qr-code" class="w-4 h-4"></i>
+                掃描
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1.5 flex items-center gap-1">
+              <i data-lucide="info" class="w-3 h-3 text-indigo-400 shrink-0"></i>
+              請只輸入數字，請勿包含空白與符號
+            </p>
+          </div>
+
+          <!-- 寄件人 / 單位 -->
+          <div>
+            <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5">
+              <i data-lucide="building-2" class="w-3.5 h-3.5 text-indigo-600"></i>
+              寄件人 / 單位 <span class="text-rose-500">*</span>
+            </label>
+            <input type="text" id="sender" required
+              placeholder="例如：臺北地方法院 / 勞保局 / 國稅局"
+              class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+
+          <!-- 收件人 / 部門 -->
+          <div>
+            <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5">
+              <i data-lucide="user-check" class="w-3.5 h-3.5 text-indigo-600"></i>
+              收件人 / 部門 <span class="text-rose-500">*</span>
+            </label>
+            <input type="text" id="recipient" required
+              placeholder="例如：陳小姐 / 行政部"
+              class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+          </div>
+
+          <button type="submit" id="submitBtn"
+            class="w-full mt-2 py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold flex items-center justify-center gap-2 transition shadow-sm">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            新增至待簽收清單
+          </button>
+        </form>
+      </div>
+
+      <!-- 右側：待簽收清單與已簽收紀錄 (8 cols) -->
+      <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 card-shadow overflow-hidden">
+        <!-- 分頁與搜尋列 -->
+        <div class="p-4 sm:px-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-5">
+            <button type="button" onclick="switchTab('pending')" id="tabPending"
+              class="flex items-center gap-2 pb-2 border-b-2 border-indigo-600 text-indigo-600 font-bold text-sm transition">
+              <i data-lucide="list-todo" class="w-4 h-4"></i>
+              待簽收清單
+              <span id="badgePending" class="px-2 py-0.5 text-xs rounded-full bg-amber-100 text-amber-700">0</span>
+            </button>
+
+            <button type="button" onclick="switchTab('signed')" id="tabSigned"
+              class="flex items-center gap-2 pb-2 border-b-2 border-transparent text-slate-500 hover:text-slate-700 font-medium text-sm transition">
+              <i data-lucide="archive" class="w-4 h-4"></i>
+              已簽收紀錄
+              <span id="badgeSigned" class="px-2 py-0.5 text-xs rounded-full bg-emerald-100 text-emerald-700">0</span>
+            </button>
+          </div>
+
+          <!-- 搜尋框 -->
+          <div class="relative w-full sm:w-64">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="searchInput" oninput="renderTable()"
+              placeholder="搜尋號碼、寄件者、收件人..."
+              class="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <!-- 待簽收分頁：批次操作列 -->
+        <div id="batchActionBar" class="px-4 sm:px-6 py-3 bg-amber-50/40 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs font-medium text-amber-700 flex items-center gap-1.5">
+            <span>👆</span> 請勾選欲簽收的掛號信件：
+          </p>
+          <button type="button" id="batchSignBtn" disabled onclick="openSignModal(Array.from(selectedIds))"
+            class="px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition bg-slate-200 text-slate-400 cursor-not-allowed">
+            <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
+            <span id="batchSignBtnText">勾選批次簽收 (0)</span>
+          </button>
+        </div>
+
+        <!-- 已簽收分頁：匯出操作列 -->
+        <div id="exportActionBar" class="hidden px-4 sm:px-6 py-3 bg-indigo-50/40 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs font-bold text-indigo-800 flex items-center gap-1.5">
+            <i data-lucide="archive" class="w-4 h-4 text-indigo-600"></i>
+            已簽收信件歷史紀錄與數位簽章管理
+          </p>
+          <button type="button" id="exportSignedBtn" onclick="exportSignedRecordsWithImages()"
+            class="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs cursor-pointer">
+            <i data-lucide="file-output" class="w-4 h-4"></i>
+            <span>匯出已簽紀錄(含簽名檔)</span>
+          </button>
+        </div>
+
+        <!-- 資料表格 -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr id="tableHeaderRow" class="bg-slate-50/80 border-b border-slate-200/70 text-xs font-bold text-slate-600">
+                <!-- 動態產生表頭以符合待簽收/已簽收欄位 -->
+              </tr>
+            </thead>
+            <tbody id="mailTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- 動態產生 -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 空狀態畫面 -->
+        <div id="emptyState" class="py-20 px-4 text-center">
+          <div class="w-14 h-14 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="check-circle-2" class="w-7 h-7"></i>
+          </div>
+          <p id="emptyStateTitle" class="text-sm font-medium text-slate-600">太棒了！目前沒有待簽收的掛號信件</p>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- 電子簽名板 Modal -->
+  <div id="signModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <i data-lucide="pen-tool" class="w-5 h-5 text-indigo-600"></i>
+          <h3 class="text-base font-bold text-slate-800">掛號信電子簽收確認</h3>
+        </div>
+        <button onclick="closeSignModal()" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="signSummary" class="bg-indigo-50/70 rounded-xl p-3 text-xs text-indigo-900 space-y-1">
+        <!-- 動態顯示待簽收件數與號碼 -->
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-bold text-slate-600">請於下方白色區域簽名（支援觸控與滑鼠）：</span>
+          <button type="button" onclick="clearSignature()" class="text-xs text-rose-600 hover:underline flex items-center gap-1">
+            <i data-lucide="eraser" class="w-3.5 h-3.5"></i> 清除重簽
+          </button>
+        </div>
+        <div class="border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 overflow-hidden">
+          <canvas id="signaturePad" class="w-full h-44 bg-white block"></canvas>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeSignModal()"
+          class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-medium hover:bg-slate-50">
+          取消
+        </button>
+        <button type="button" id="confirmSignBtn" onclick="submitSignature()"
+          class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold flex items-center gap-1.5">
+          <i data-lucide="check" class="w-4 h-4"></i> 確認簽收並同步
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 條碼掃描 Modal -->
+  <div id="scannerModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+          <i data-lucide="scan-line" class="w-5 h-5 text-indigo-600"></i> 掃描掛號條碼
+        </h3>
+        <button onclick="closeScannerModal()" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="reader" class="w-full rounded-xl overflow-hidden bg-black"></div>
+      <p class="text-xs text-slate-500 text-center">請將掛號信件條碼對準鏡頭框線內</p>
+    </div>
+  </div>
+
+  <!-- 檢視簽收憑證 Modal -->
+  <div id="viewSigModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+          <i data-lucide="receipt-text" class="w-5 h-5 text-indigo-600"></i> 掛號信簽收憑證
+        </h3>
+        <button onclick="document.getElementById('viewSigModal').classList.replace('flex','hidden')" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="viewSigInfo" class="text-xs text-slate-600 space-y-1.5 bg-slate-50 p-3.5 rounded-xl"></div>
+      <div class="border border-slate-200 rounded-xl p-3 bg-white flex flex-col items-center justify-center">
+        <span class="text-[11px] text-slate-400 mb-1">數位簽章憑證</span>
+        <img id="viewSigImg" src="" alt="簽收人簽名" class="max-h-44 object-contain" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbz7XR2puAYQWw3rsLuLIE2ClTI30vPK4Tp0hEBh1oJHc2hl0StePSMIwHuJw0-819Lb7w/exec";
+
+    let records = JSON.parse(localStorage.getItem('boyo_mail_records') || '[]');
+    let currentTab = 'pending';
+    let selectedIds = new Set();
+    let signingIds = [];
+    let html5QrCode = null;
+
+    // 取得今天 YYYY-MM-DD
+    function getTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    // 取得完整時間 YYYY-MM-DD HH:mm:ss
+    function getNowDateTimeStr() {
+      const now = new Date();
+      const datePart = getTodayStr();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+      return `${datePart}${hh}:${mm}:${ss}`;
+    }
+
+    // 初始化
+    document.addEventListener('DOMContentLoaded', () => {
+      const today = getTodayStr();
+      document.getElementById('headerTodayDate').textContent = today;
+      document.getElementById('receiveDate').value = today;
+      lucide.createIcons();
+      initSignaturePad();
+      renderAll();
+
+      syncFromCloud(false);
+      // 每 30 秒背景自動同步一次
+      setInterval(() => {
+        syncFromCloud(false);
+      }, 30000);
+    });
+
+    // 從 Google Sheet 同步資料
+    async function syncFromCloud(showAlert = false) {
+      const icon = document.getElementById('syncIcon');
+      const textEl = document.getElementById('syncStatusText');
+      icon.classList.add('animate-spin');
+      textEl.textContent = '同步中...';
+
+      try {
+        const res = await fetch(GAS_URL);
+        const json = await res.json();
+        if (json.status === 'success' && Array.isArray(json.data)) {
+          records = json.data;
+          localStorage.setItem('boyo_mail_records', JSON.stringify(records));
+          const pendingSet = new Set(records.filter(r => r.status === 'pending').map(r => r.id));
+          selectedIds = new Set([...selectedIds].filter(id => pendingSet.has(id)));
+          renderAll();
+          textEl.textContent = '已同步 ' + new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+        } else {
+          throw new Error(json.message || '讀取失敗');
+        }
+      } catch (err) {
+        console.error(err);
+        textEl.textContent = '同步異常，點擊重試';
+        if (showAlert) alert('無法連線至 Google Sheet，請確認網路狀態或 Apps Script 部署權限已設為「所有人」。');
+      } finally {
+        icon.classList.remove('animate-spin');
+      }
+    }
+
+    // 推送異動至 Google Sheet
+    async function pushToCloud(payload) {
+      const textEl = document.getElementById('syncStatusText');
+      textEl.textContent = '寫入雲端中...';
+      try {
+        await fetch(GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        textEl.textContent = '已同步 ' + new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+      } catch (err) {
+        console.error(err);
+        textEl.textContent = '雲端寫入異常';
+      }
+    }
+
+    // 新增掛號信
+    async function handleRegister(e) {
+      e.preventDefault();
+      const receiveDate = document.getElementById('receiveDate').value;
+      const trackingNo = document.getElementById('trackingNo').value.trim();
+      const sender = document.getElementById('sender').value.trim();
+      const recipient = document.getElementById('recipient').value.trim();
+
+      if (!receiveDate || !trackingNo || !sender || !recipient) return;
+
+      const newItem = {
+        id: 'MAIL-' + Date.now(),
+        receiveDate,
+        trackingNo,
+        sender,
+        recipient,
+        status: 'pending',
+        signedAt: '',
+        signature: '',
+        createdAt: getNowDateTimeStr()
+      };
+
+      records.unshift(newItem);
+      localStorage.setItem('boyo_mail_records', JSON.stringify(records));
+      renderAll();
+
+      // 清空欄位方便連續登錄
+      document.getElementById('trackingNo').value = '';
+      document.getElementById('sender').value = '';
+      document.getElementById('recipient').value = '';
+      document.getElementById('trackingNo').focus();
+
+      await pushToCloud({ action: 'add', item: newItem });
+    }
+
+    // 切換分頁
+    function switchTab(tab) {
+      currentTab = tab;
+      const tabPending = document.getElementById('tabPending');
+      const tabSigned = document.getElementById('tabSigned');
+      const batchBar = document.getElementById('batchActionBar');
+      const exportBar = document.getElementById('exportActionBar');
+
+      if (tab === 'pending') {
+        tabPending.className = 'flex items-center gap-2 pb-2 border-b-2 border-indigo-600 text-indigo-600 font-bold text-sm transition';
+        tabSigned.className = 'flex items-center gap-2 pb-2 border-b-2 border-transparent text-slate-500 hover:text-slate-700 font-medium text-sm transition';
+        batchBar.classList.remove('hidden');
+        exportBar.classList.add('hidden');
+      } else {
+        tabSigned.className = 'flex items-center gap-2 pb-2 border-b-2 border-indigo-600 text-indigo-600 font-bold text-sm transition';
+        tabPending.className = 'flex items-center gap-2 pb-2 border-b-2 border-transparent text-slate-500 hover:text-slate-700 font-medium text-sm transition';
+        batchBar.classList.add('hidden');
+        exportBar.classList.remove('hidden');
+      }
+      renderTable();
+    }
+
+    // 渲染統計與列表
+    function renderAll() {
+      const today = getTodayStr();
+      const pendingList = records.filter(r => r.status === 'pending');
+      const signedList = records.filter(r => r.status === 'signed');
+      const signedTodayCount = signedList.filter(r =>
+        (r.signedAt || '').startsWith(today) ||
+        (r.signedAt || '').includes(today.replace(/-/g, '/'))
+      ).length;
+
+      document.getElementById('statPending').textContent = pendingList.length;
+      document.getElementById('statSignedToday').textContent = signedTodayCount;
+      document.getElementById('statTotal').textContent = records.length;
+
+      document.getElementById('badgePending').textContent = pendingList.length;
+      document.getElementById('badgeSigned').textContent = signedList.length;
+
+      updateBatchButton();
+      renderTable();
+    }
+
+    function getFilteredRecords(status) {
+      const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+      return records.filter(item => {
+        if (item.status !== status) return false;
+        if (!keyword) return true;
+        return (
+          item.trackingNo.toLowerCase().includes(keyword) ||
+          item.sender.toLowerCase().includes(keyword) ||
+          item.recipient.toLowerCase().includes(keyword) ||
+          item.receiveDate.includes(keyword) ||
+          (item.signedAt || '').toLowerCase().includes(keyword)
+        );
+      });
+    }
+
+    function renderTable() {
+      const headerRow = document.getElementById('tableHeaderRow');
+      const tbody = document.getElementById('mailTableBody');
+      const emptyState = document.getElementById('emptyState');
+      const emptyTitle = document.getElementById('emptyStateTitle');
+
+      // 動態切換表頭欄位
+      if (currentTab === 'pending') {
+        headerRow.innerHTML = `
+          <th class="py-3 pl-6 pr-2 w-10">
+            <input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll(this.checked)"
+              class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+          </th>
+          <th class="py-3 px-3">收件日期</th>
+          <th class="py-3 px-3">掛號信件碼</th>
+          <th class="py-3 px-3">寄件單位</th>
+          <th class="py-3 px-3">收件人 / 部門</th>
+          <th class="py-3 pl-3 pr-6 text-right">簽收與管理</th>
+        `;
+      } else {
+        headerRow.innerHTML = `
+          <th class="py-3 pl-6 pr-3">收件日 / 簽收日</th>
+          <th class="py-3 px-3">掛號碼</th>
+          <th class="py-3 px-3">寄件單位</th>
+          <th class="py-3 px-3">收件人 / 部門</th>
+          <th class="py-3 px-3">簽章</th>
+          <th class="py-3 pl-3 pr-6 text-right">憑證</th>
+        `;
+      }
+
+      const filtered = getFilteredRecords(currentTab);
+      tbody.innerHTML = '';
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        emptyTitle.textContent = currentTab === 'pending'
+          ? '太棒了！目前沒有待簽收的掛號信件'
+          : '目前尚無已簽收的歷史紀錄';
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      filtered.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/90 transition';
+
+        if (currentTab === 'pending') {
+          const isChecked = selectedIds.has(item.id);
+          tr.innerHTML = `
+            <td class="py-3.5 pl-6 pr-2">
+              <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleSelectOne('${item.id}', this.checked)"
+                class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+            </td>
+            <td class="py-3.5 px-3 text-slate-600 whitespace-nowrap">${item.receiveDate}</td>
+            <td class="py-3.5 px-3 font-mono font-bold text-slate-800 whitespace-nowrap">${item.trackingNo}</td>
+            <td class="py-3.5 px-3 text-slate-700">${escapeHtml(item.sender)}</td>
+            <td class="py-3.5 px-3">
+              <span class="px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 text-xs font-medium">${escapeHtml(item.recipient)}</span>
+            </td>
+            <td class="py-3.5 pl-3 pr-6 text-right whitespace-nowrap">
+              <div class="flex items-center justify-end gap-2">
+                <button onclick="openSignModal(['${item.id}'])"
+                  class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1 transition">
+                  <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i> 簽收
+                </button>
+                <button onclick="deleteRecord('${item.id}')" title="刪除此筆"
+                  class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </td>
+          `;
+        } else {
+          // 拆解「收件人 / 部門」若包含斜線則分行顯示更美觀
+          const recipientParts = String(item.recipient).split('/');
+          const recipientMain = escapeHtml(recipientParts[0].trim());
+          const recipientSub = recipientParts.length > 1 ? escapeHtml(recipientParts.slice(1).join('/').trim()) : '';
+
+          const sigThumbHtml = item.signature
+            ? `<div onclick="viewSignature('${item.id}')" title="點擊放大檢視簽章"
+                 class="inline-flex items-center justify-center w-24 h-10 bg-white border border-slate-200 rounded-lg px-2 py-1 cursor-pointer hover:border-indigo-400 transition">
+                 <img src="${item.signature}" alt="簽章" class="max-h-8 max-w-full object-contain" />
+               </div>`
+            : `<span class="text-xs text-slate-400">無圖檔</span>`;
+
+          tr.innerHTML = `
+            <td class="py-3.5 pl-6 pr-3 whitespace-nowrap">
+              <div class="font-bold text-slate-800 text-xs sm:text-sm">${item.receiveDate}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${item.signedAt || ''}</div>
+            </td>
+            <td class="py-3.5 px-3 font-mono font-bold text-slate-800 whitespace-nowrap">${item.trackingNo}</td>
+            <td class="py-3.5 px-3 font-medium text-slate-700">${escapeHtml(item.sender)}</td>
+            <td class="py-3.5 px-3">
+              <div class="font-bold text-indigo-700 text-xs sm:text-sm">${recipientMain}</div>${recipientSub ? `<div class="text-[11px] text-slate-400 mt-0.5">${recipientSub}</div>` : ''}
+            </td>
+            <td class="py-3.5 px-3 whitespace-nowrap">${sigThumbHtml}</td>
+            <td class="py-3.5 pl-3 pr-6 text-right whitespace-nowrap">
+              <div class="flex items-center justify-end gap-1.5">
+                <button onclick="viewSignature('${item.id}')" title="檢視簽收憑證"
+                  class="p-1.5 rounded-lg text-indigo-600 hover:bg-indigo-50 transition">
+                  <i data-lucide="receipt-text" class="w-4 h-4"></i>
+                </button>
+                <button onclick="deleteRecord('${item.id}')" title="刪除此筆"
+                  class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </td>
+          `;
+        }
+        tbody.appendChild(tr);
+      });
+
+      lucide.createIcons();
+    }
+
+    // ================= 匯出已簽紀錄（含簽名圖檔） =================
+    function exportSignedRecordsWithImages() {
+      const signedList = getFilteredRecords('signed');
+      if (signedList.length === 0) {
+        alert('目前沒有可匯出的已簽收紀錄！');
+        return;
+      }
+
+      const exportTime = getNowDateTimeStr();
+      const rowsHtml = signedList.map((item, idx) => `
+        <tr>
+          <td style="text-align:center;">${idx + 1}</td>
+          <td>${escapeHtml(item.receiveDate)}</td>
+          <td>${escapeHtml(item.signedAt || '')}</td>
+          <td style="font-family:monospace; font-weight:bold; mso-number-format:'\\@';">${escapeHtml(item.trackingNo)}</td>
+          <td>${escapeHtml(item.sender)}</td>
+          <td>${escapeHtml(item.recipient)}</td>
+          <td style="text-align:center; padding:6px;">
+            ${item.signature
+              ? `<img src="${item.signature}" alt="簽章" style="height:44px; max-width:140px; object-fit:contain;" />`
+              : '<span style="color:#94a3b8;">無簽名圖檔</span>'}
+          </td>
+        </tr>
+      `).join('');
+
+      const reportHtml = `<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <title>博幼社會福利基金會－掛號信件簽收紀錄表</title>
+  <style>
+    body {
+      font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      color: #1e293b;
+      padding: 28px;
+      margin: 0;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 2px solid #3730a3;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 20px;
+      color: #1e1b4b;
+    }
+    .meta {
+      font-size: 12px;
+      color: #475569;
+      text-align: right;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 8px 10px;
+      vertical-align: middle;
+    }
+    th {
+      background-color: #eef2ff;
+      color: #1e1b4b;
+      font-weight: bold;
+      text-align: left;
+    }
+    tr:nth-child(even) {
+      background-color: #f8fafc;
+    }
+    .print-bar {
+      margin-bottom: 16px;
+      text-align: right;
+    }
+    .print-btn {
+      background: #4338ca;
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    @media print {
+      .print-bar { display: none; }
+      body { padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-bar">
+    <button class="print-btn" onclick="window.print()">🖨️ 列印 / 另存為 PDF</button>
+  </div>
+  <div class="header">
+    <div>
+      <h1>財團法人博幼社會福利基金會－掛號信件簽收清冊</h1>
+    </div>
+    <div class="meta">
+      <div>匯出時間：${exportTime}</div>
+      <div>總計筆數：${signedList.length} 件</div>
+    </div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:45px; text-align:center;">序號</th>
+        <th style="width:100px;">收件日期</th>
+        <th style="width:145px;">簽收時間</th>
+        <th style="width:150px;">掛號信件碼</th>
+        <th>寄件人 / 單位</th>
+        <th style="width:140px;">收件人 / 部門</th>
+        <th style="width:160px; text-align:center;">收件人數位簽章</th>
+      </tr>
+    </thead>
+    <tbody>
